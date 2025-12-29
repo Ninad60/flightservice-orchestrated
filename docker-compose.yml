@@ -1,0 +1,78 @@
+version: '3'
+
+services:
+
+  flight-app:
+    container_name: flight-app
+    image: flight-app
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    environment:
+      WAIT_HOSTS: docker-mysql:3306
+      SPRING_DATASOURCE_URL: jdbc:mysql://docker-mysql:3306/reservation
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: test1234
+    depends_on:
+      - docker-mysql
+    volumes:
+      - ./logs/test.log:/app/test.log
+
+  docker-mysql:
+    container_name: docker-mysql
+    image: mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: reservation
+      MYSQL_ROOT_PASSWORD: test1234
+      MYSQL_ROOT_HOST: '%'
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d
+      - ./mysql-data:/var/lib/mysql
+    ports:
+      - "6666:3306"
+    healthcheck:
+      test: "/usr/bin/mysql --user=root --password=test1234 --execute \"SHOW DATABASES\""
+      interval: 4s
+      timeout: 20s
+      retries: 5
+
+
+  # ---------------------------------------
+  # ELK STACK SERVICES
+  # ---------------------------------------
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.15.0
+    container_name: logstash
+    depends_on:
+      - elasticsearch
+    volumes:
+    - ./logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    - ./logs:/usr/share/logstash/logs
+    ports:
+      - "5044:5044"
+      - "9600:9600"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.0
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    ports:
+      - "5601:5601"
+
+volumes:
+  esdata:

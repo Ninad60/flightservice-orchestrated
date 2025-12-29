@@ -1,0 +1,3 @@
+FROM eclipse-temurin:17-jdk-alpine
+ADD target/flightservices-0.0.1-SNAPSHOT.jar flightservices-0.0.1-SNAPSHOT.jar
+ENTRYPOINT [ "java","-jar","flightservices-0.0.1-SNAPSHOT.jar" ]
